@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Zap, Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
+import SearchDialog from "./SearchDialog";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -32,13 +33,16 @@ export default function Navbar() {
 
 
 
+        <div className="flex items-center gap-1 z-50">
+        <SearchDialog />
         <button 
-          className="lg:hidden text-navy/70 hover:text-navy transition-colors z-50"
+          className="lg:hidden flex h-11 w-11 items-center justify-center text-navy/70 hover:text-navy transition-colors z-50"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle menu"
         >
           {isOpen ? <X className="h-6 w-6 text-gold" /> : <Menu className="h-6 w-6 text-gold" />}
         </button>
+        </div>
       </div>
 
       {/* Mobile Slide-out Menu */}

@@ -43,6 +43,7 @@ export default function BlogHero() {
               src={image.src}
               alt={image.alt}
               fill
+              sizes="(min-width: 1280px) 1216px, 100vw"
               className={`object-cover transition-transform duration-[6000ms] ease-out ${
                 index === currentIndex ? "scale-105" : "scale-100"
               }`}

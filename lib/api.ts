@@ -21,3 +21,15 @@ export async function fetchAPI(endpoint: string, options: RequestInit = {}) {
 
   return data;
 }
+
+/** Server-side GET that returns null instead of throwing, for page data. */
+export async function getJSON<T = any>(endpoint: string, revalidate = 60): Promise<T | null> {
+  try {
+    const res = await fetch(`${API_URL}${endpoint}`, { next: { revalidate } });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch (error) {
+    console.error(`API request failed: ${endpoint}`, error);
+    return null;
+  }
+}

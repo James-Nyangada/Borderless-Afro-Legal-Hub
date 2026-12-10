@@ -5,8 +5,9 @@ import { fetchAPI } from "@/lib/api";
 import Footer from "@/components/Footer";
 
 export const metadata = {
-  title: "Privacy Policy - Untitled UI",
-  description: "Privacy Policy for Untitled UI",
+  title: "Privacy Policy",
+  description: "How Borderless Afro Legal Hub collects and uses personal data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default async function PrivacyPage() {
@@ -22,7 +23,7 @@ export default async function PrivacyPage() {
   // Fallback content in case the database is empty or fetch fails
   const fallbackHTML = `
     <h2>Introduction</h2>
-    <p>Welcome to Untitled UI. We are committed to protecting your personal information and your right to privacy.</p>
+    <p>Welcome to Borderless Afro Legal Hub. We are committed to protecting your personal information and your right to privacy.</p>
   `;
 
   const htmlContent = privacyData?.text || fallbackHTML;
@@ -41,7 +42,7 @@ export default async function PrivacyPage() {
                Privacy Policy
              </h1>
              <p className="text-lg text-[#475467] leading-relaxed">
-               Your privacy is important to us. This privacy policy explains what personal data we collect from you and how we use it. Last updated on October 24, 2024.
+               Your privacy is important to us. This privacy policy explains what personal data we collect from you and how we use it.
              </p>
            </div>
         </section>

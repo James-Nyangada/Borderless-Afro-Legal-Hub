@@ -8,3 +8,145 @@
   --color-cream: #F4F1EA;
   --color-charcoal: #1A202C;
 }
+
+/* ---------- Article body (brief P2.1 / P2.2) ----------
+   17px on mobile, 18px on desktop, line height 1.7, about 68 characters per line.
+   Navy and gold are used for headings and links only. */
+.article-body {
+  font-size: 17px;
+  line-height: 1.7;
+  color: rgb(15 32 66 / 0.85);
+  max-width: 68ch;
+  overflow-wrap: break-word;
+}
+@media (min-width: 768px) {
+  .article-body { font-size: 18px; }
+}
+
+/* Older posts were saved with one <p> per line. Inline paragraphs re-flow them into proper
+   prose, and an empty paragraph (a skipped line) becomes the paragraph break. */
+.article-body p { display: inline; margin: 0; }
+.article-body p:not(:empty)::after { content: " "; }
+.article-body p:empty,
+.article-body p:has(> br:only-child) { display: block; height: 1.1em; }
+.article-body p.checklist-download-wrap { display: block; margin: 0.75em 0 1.5em; }
+
+.article-body h2,
+.article-body h3 {
+  display: block;
+  position: relative;
+  color: #0F2042;
+  font-weight: 700;
+  line-height: 1.3;
+  scroll-margin-top: 6.5rem;
+}
+.article-body h2 { font-size: 1.6em; margin: 2.2em 0 0.6em; }
+.article-body h3 { font-size: 1.25em; margin: 1.8em 0 0.5em; }
+.article-body > h2:first-child,
+.article-body > h3:first-child { margin-top: 0; }
+.article-body .heading-anchor {
+  position: absolute;
+  left: -1.1em;
+  color: #C5A059;
+  opacity: 0;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+.article-body h2:hover .heading-anchor,
+.article-body h3:hover .heading-anchor { opacity: 1; }
+
+.article-body a { color: #0F2042; text-decoration: underline; text-decoration-color: #C5A059; text-underline-offset: 3px; }
+.article-body a:hover { color: #16294D; }
+.article-body strong { color: #0F2042; font-weight: 700; }
+
+.article-body ul,
+.article-body ol { display: block; margin: 1em 0 1.25em; padding-left: 1.4em; }
+.article-body ul { list-style: disc; }
+.article-body ol { list-style: decimal; }
+.article-body li { margin: 0.35em 0; padding-left: 0.2em; }
+.article-body li p { display: inline; }
+/* The editor writes every list as <ol>; data-list says what it really is. */
+.article-body li[data-list="bullet"] { list-style-type: disc; }
+.article-body li[data-list="ordered"] { list-style-type: decimal; }
+.article-body li[data-list="checked"],
+.article-body li[data-list="unchecked"] { list-style: none; position: relative; padding-left: 1.8em; margin-left: -1.4em; }
+.article-body li[data-list="checked"]::before,
+.article-body li[data-list="unchecked"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.32em;
+  width: 1.05em;
+  height: 1.05em;
+  border: 2px solid #C5A059;
+  border-radius: 4px;
+}
+.article-body li[data-list="checked"]::before { background: #C5A059 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F2042' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 80% no-repeat; }
+.article-body .ql-ui { display: none; }
+
+.article-body blockquote {
+  display: block;
+  margin: 1.5em 0;
+  padding: 0.25em 0 0.25em 1.1em;
+  border-left: 4px solid #C5A059;
+  color: #0F2042;
+  font-style: italic;
+}
+/* Callout boxes from the editor's callout button */
+.article-body .callout {
+  display: block;
+  margin: 1.5em 0;
+  padding: 1em 1.2em;
+  border-radius: 12px;
+  background: #F4F1EA;
+  border-left: 4px solid #0F2042;
+}
+.article-body img { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: 1.5em auto; }
+.article-body iframe { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 12px; margin: 1.5em 0; }
+.article-body table { display: table; width: 100%; border-collapse: collapse; margin: 1.5em 0; font-size: 0.9em; }
+.article-body th, .article-body td { border: 1px solid rgb(15 32 66 / 0.15); padding: 0.5em 0.75em; text-align: left; vertical-align: top; }
+.article-body th { background: #F4F1EA; color: #0F2042; }
+.article-body pre, .article-body code { font-size: 0.9em; }
+
+/* Glossary terms (brief P2.6) */
+.article-body .glossary-term {
+  text-decoration: underline dotted #0F2042;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  cursor: help;
+  border-radius: 2px;
+}
+.article-body .glossary-term:focus-visible { outline: 2px solid #C5A059; outline-offset: 2px; }
+
+.article-body .checklist-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(15 32 66 / 0.15);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-decoration: none;
+}
+.article-body .checklist-download::before { content: "↓"; margin-right: 0.5em; color: #C5A059; }
+.article-body .checklist-download:hover { border-color: #C5A059; background: #F4F1EA; }
+
+/* Posts on the reader's audience path (brief P3.1) */
+[data-recommended="true"] { position: relative; }
+[data-recommended="true"]::after {
+  content: "Recommended for you";
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  background: #0F2042;
+  color: #C5A059;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+@media print {
+  header, footer, nav, [role="group"], [role="toolbar"], .no-print { display: none !important; }
+}

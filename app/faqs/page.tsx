@@ -2,10 +2,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { ChevronDown, Menu, Zap, Search } from "lucide-react";
 import { fetchAPI } from "@/lib/api";
+import Footer from "@/components/Footer";
 
 export const metadata = {
-  title: "FAQs - Untitled UI",
-  description: "Everything you need to know about the product and billing.",
+  title: "FAQs",
+  description: "Answers to common questions about Borderless Afro Legal Hub.",
+  alternates: { canonical: "/faqs" },
 };
 
 export default async function FaqsPage() {
@@ -96,23 +98,7 @@ export default async function FaqsPage() {
         </section>
       </main>
 
-      {/* Simple Footer */}
-      <footer className="bg-white border-t border-gray-200 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
-           <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded bg-[#f4ebff] text-[#7f56d9]">
-                <Zap className="h-4 w-4 fill-current" />
-              </div>
-              <span className="text-[#475467] text-sm">© 2026 Untitled UI. All rights reserved.</span>
-           </div>
-           <div className="flex items-center gap-6 text-sm text-[#475467]">
-              <Link href="#" className="hover:text-[#101828]">Terms</Link>
-              <Link href="/privacy-policy" className="hover:text-[#101828]">Privacy</Link>
-              <Link href="#" className="hover:text-[#101828]">Cookies</Link>
-              <Link href="/contact" className="hover:text-[#101828]">Contact</Link>
-           </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

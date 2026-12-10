@@ -1,46 +1,54 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, TrendingUp, Building2, Globe, Scale, Lightbulb, Mail, ArrowUpRight, Zap } from "lucide-react";
+import { ArrowRight, CheckCircle2, ArrowUpRight } from "lucide-react";
 import BlogCard from "@/components/BlogCard";
+import CategoryIcon from "@/components/CategoryIcon";
+import JsonLd from "@/components/JsonLd";
+import { AUDIENCES, getAudiencePaths, getCategories, getFounder, getPosts } from "@/lib/posts";
+import AudiencePicker from "@/components/AudiencePicker";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, LOGO_PATH } from "@/lib/site";
 import Footer from "@/components/Footer";
 import LandingHero from "@/components/LandingHero";
 import InlineNewsletterForm from "@/components/InlineNewsletterForm";
 
-async function getPosts() {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'}/posts`, { next: { revalidate: 60 } });
-    if (!res.ok) throw new Error('Failed to fetch');
-    const data = await res.json();
-    return data.data.posts.slice(0, 12);
-  } catch (error) {
-    console.error('Error fetching posts:', error);
-    return null;
-  }
-}
+export const revalidate = 60;
+
+export const metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function BlogHome() {
-  const fetchedPosts = await getPosts();
-  const displayPosts = fetchedPosts || posts.slice(0, 12);
-  
-  const editorsPicks = displayPosts.slice(0, 3);
-  const recentPosts = displayPosts.slice(3, 9); // Limit recent to 6 for cleaner layout
+  const [latestPosts, featuredPosts, categories, founder, audiencePaths] = await Promise.all([
+    getPosts({ limit: 6 }),
+    getPosts({ featured: true, limit: 3 }),
+    getCategories(),
+    getFounder(),
+    getAudiencePaths(),
+  ]);
 
-  const categories = [
-    { name: "Cross-Border Capital & FDI", desc: "Investment routes, treaty protections, capital controls, and due-diligence for inbound capital.", icon: Globe, href: "/categories?tag=Cross-Border Capital %26 FDI" },
-    { name: "Setting Up a Business in Africa", desc: "Jurisdiction choice, incorporating, holding-company structuring, and local-presence rules.", icon: Building2, href: "/categories?tag=Setting Up a Business in Africa" },
-    { name: "Relocation & Establishment", desc: "Redomiciliation, residency, and what founders should know before relocating.", icon: ArrowUpRight, href: "/categories?tag=Relocation %26 Establishment" },
-    { name: "The Europe–Africa Corridor", desc: "EU–Africa regulatory interface, supply-chain rules, and cross-border corridors.", icon: Scale, href: "/categories?tag=The Europe-Africa Corridor" },
-    { name: "Capital Markets & Sustainable Finance", desc: "Raising debt/equity, listings, ESG instruments, and development-finance.", icon: TrendingUp, href: "/categories?tag=Capital Markets %26 Sustainable Finance" },
-    { name: "Funds & Private Capital", desc: "Private equity, fund formation, diaspora vehicles, and catalytic finance.", icon: Lightbulb, href: "/categories?tag=Funds %26 Private Capital" },
-    { name: "Infrastructure, Energy & Projects", desc: "Project finance, energy transition, and managing regulatory and political risk.", icon: Zap, href: "/categories?tag=Infrastructure, Energy %26 Projects" },
-    { name: "Governance, Regulation & AfCFTA", desc: "Corporate governance, AfCFTA harmonisation, and cross-border enforcement.", icon: Scale, href: "/categories?tag=Governance, Regulation %26 AfCFTA" },
-  ];
+  const recentPosts = latestPosts || [];
+  // Editor's Picks come from the "Editor's Pick" flag in the dashboard, not a fixed list.
+  const editorsPicks = featuredPosts || [];
+
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}${LOGO_PATH}`,
+    description: SITE_DESCRIPTION,
+    ...(founder ? { founder: { "@type": "Person", name: founder.name, ...(founder.linkedin ? { sameAs: [founder.linkedin] } : {}) } } : {}),
+  };
 
   return (
     <div className="min-h-screen bg-white text-navy font-sans selection:bg-cream selection:text-navy">
+      <JsonLd data={organizationSchema} />
       <main>
         {/* Hero Section */}
         <LandingHero />
+
+        {/* "I am a..." (brief P3.1) */}
+        <AudiencePicker options={AUDIENCES} paths={audiencePaths} />
 
         {/* Trust Strip */}
         <section className="border-b border-gray-100 bg-gray-50/50 py-4">
@@ -62,23 +70,28 @@ export default async function BlogHome() {
           </div>
         </section>
 
-        {/* Browse by Category */}
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <h2 className="mb-8 text-3xl font-bold text-navy text-center sm:text-left">
-            What We Cover
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {categories.map((cat, idx) => (
-              <Link key={idx} href={cat.href} className="flex flex-col p-6 bg-white border border-gray-100 rounded-2xl hover:border-gold hover:shadow-md transition-all group items-start text-left">
-                <div className="h-12 w-12 rounded-full bg-navy/5 flex items-center justify-center mb-4 group-hover:bg-gold/10 transition-colors shrink-0">
-                  <cat.icon className="h-6 w-6 text-navy group-hover:text-gold transition-colors" />
-                </div>
-                <h3 className="text-lg font-bold text-navy mb-2">{cat.name}</h3>
-                <p className="text-sm text-navy/70 leading-relaxed">{cat.desc}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
+        {/* Browse by Category: same list as the blog filters; empty categories are hidden (P1.6, P1.7) */}
+        {categories.length > 0 && (
+          <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+            <h2 className="mb-8 text-3xl font-bold text-navy text-center sm:text-left">
+              What We Cover
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {categories.map((cat) => (
+                <Link key={cat._id} href={`/categories/${cat.slug}`} className="flex flex-col p-6 bg-white border border-gray-100 rounded-2xl hover:border-gold hover:shadow-md transition-all group items-start text-left">
+                  <div className="h-12 w-12 rounded-full bg-navy/5 flex items-center justify-center mb-4 group-hover:bg-gold/10 transition-colors shrink-0">
+                    <CategoryIcon category={cat} className="h-6 w-6 text-navy group-hover:text-gold transition-colors" />
+                  </div>
+                  <h3 className="text-lg font-bold text-navy mb-2">{cat.name}</h3>
+                  {cat.description && <p className="text-sm text-navy/70 leading-relaxed mb-3">{cat.description}</p>}
+                  <span className="mt-auto text-xs font-medium text-navy/60">
+                    {cat.postCount} {cat.postCount === 1 ? 'article' : 'articles'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Editor's Picks */}
         {editorsPicks.length > 0 && (
@@ -93,8 +106,8 @@ export default async function BlogHome() {
                 </Link>
               </div>
               <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                {editorsPicks.map((post: any, idx: number) => (
-                  <div key={idx} className="bg-white rounded-2xl p-4 transition-transform hover:-translate-y-1">
+                {editorsPicks.map((post) => (
+                  <div key={post._id} className="bg-white rounded-2xl p-4 transition-transform hover:-translate-y-1">
                     <BlogCard post={post} />
                   </div>
                 ))}
@@ -104,7 +117,7 @@ export default async function BlogHome() {
         )}
 
         {/* Inline Subscribe */}
-        <section className="bg-gold py-12 border-y border-navy/10">
+        <section id="newsletter" className="bg-gold py-12 border-y border-navy/10 scroll-mt-24">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
             <h3 className="text-2xl font-bold text-navy mb-4">Stay ahead of Africa's evolving legal landscape</h3>
             <p className="text-navy/80 mb-6">Get premium regulatory insights and cross-border analysis delivered directly to your inbox.</p>
@@ -119,8 +132,8 @@ export default async function BlogHome() {
               Latest Insights
             </h2>
             <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {recentPosts.map((post: any, idx: number) => (
-                <BlogCard key={idx} post={post} />
+              {recentPosts.map((post) => (
+                <BlogCard key={post._id} post={post} />
               ))}
             </div>
             
@@ -137,14 +150,18 @@ export default async function BlogHome() {
           <div className="bg-cream rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-center gap-8 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-64 h-64 bg-gold/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
             
-            <div className="relative h-32 w-32 shrink-0 rounded-full overflow-hidden border-4 border-white shadow-lg bg-navy flex items-center justify-center">
-              <Image src="/logo.jpg" alt="Ian Mathenge" fill className="object-cover" />
-            </div>
+            {/* Photo comes from the founder's author profile, never the logo (brief P1.9) */}
+            {founder?.photo && (
+              <div className="relative h-32 w-32 shrink-0 rounded-full overflow-hidden border-4 border-white shadow-lg bg-navy">
+                <Image src={founder.photo} alt={founder.photoAlt || founder.name} fill sizes="128px" className="object-cover" />
+              </div>
+            )}
             
             <div className="relative z-10 text-center md:text-left">
               <h2 className="text-2xl font-bold text-navy mb-2">About the Founder</h2>
               <p className="text-navy/70 leading-relaxed mb-6">
-                Borderless Legal Hub is founded and edited by Ian Mwiti Mathenge, a corporate lawyer admitted to practice in New York and Kenya, working at the intersection of international capital markets and cross-border corporate execution.
+                {founder?.shortBio ||
+                  "Borderless Legal Hub is founded and edited by Ian Mwiti Mathenge, a corporate lawyer admitted to practice in New York and Kenya, working at the intersection of international capital markets and cross-border corporate execution."}
               </p>
               <Link href="/about#about-founder" className="inline-flex items-center gap-2 font-semibold text-navy hover:text-gold transition-colors">
                 Read full bio <ArrowUpRight className="h-4 w-4" />
@@ -160,77 +177,3 @@ export default async function BlogHome() {
   );
 }
 
-const posts = [
-  {
-    title: "Migrating to Linear 101",
-    excerpt:
-      "Linear helps streamline software projects, sprints, tasks, and bug tracking. Here's how to get started.",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuAEiA4lwMPpHdffSlgq658uiqw2FkYiFMAOeXgDbwKDjFCHxSW0J0AdLzrZStZ9ITw6KgEBsw24QMnUlPGlmaiKX3HMlXfB1R_kGqE7RKeTWSYUsTfhavBACkSdx2UwKcUaw4IuYLubmHeHyCfMzBadZSr3xXoTAvf9GRWPMPj9MCwlkm0p0bKACgV7y2URq9DxtsjWB_iN2fOxBMSsAEZTESLU0WCtPqjQS2PiqN_kppn06x9eMGsd",
-    category: "Capital Markets",
-    author: {
-      name: "Jonathan Wills",
-    },
-    date: "19 Jan 2022",
-  },
-  {
-    title: "Building your API Stack",
-    excerpt:
-      "The rise of RESTful APIs has been met by a rise in tools for creating, testing, and managing them.",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCCsOsqi4lILyEZk5yeySEGYCfibBL39r6EiLRLU7NVLq1ysvPx0pB6Ryb-xjZ3l0kb3cepgiqtRzDVQaL_YhnLxuFRg3YPGoXQJX2lXXa6mE0DbLt-DqkFw4ZFmNvbivSslmAUS7jZM5Igk496edxvO0HPQFuObhe_wBN1VPSsmCNIm0GMOTKIzsKDiBR69Md1uTINkNmqldffk9_z4RzhJ0JmZvo--UPg8UCWheiZE268ba2L0uY3",
-    category: "Corporate Governance",
-    author: {
-      name: "Lana Steiner",
-    },
-    date: "18 Jan 2022",
-  },
-  {
-    title: "Structuring Cross-Border Property Deals",
-    excerpt:
-      "How to effectively manage real estate investments across different African jurisdictions while mitigating regulatory risk.",
-    image:
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop",
-    category: "Real Estate",
-    author: {
-      name: "Ian Mathenge",
-    },
-    date: "24 Feb 2023",
-  },
-  {
-    title: "PM mental models",
-    excerpt:
-      "Mental models are simple expressions of complex processes or relationships.",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCpHuXyBzMYFv_Om5d5i8Hxv_tFU8xsl7A3odbM6r8fcDHClIRuHC1J4HX-xZkglJOV-V9RshpydsZzIRc4EoQBi1q1GXLqAkEE90lutlMnaN6l_qJ5IusXC-EtFT6k7DVW-Ck6sSweQ1voJPEXxK02iFtfJrdLpJAM12TfqpOq9XXTZ_vUwGh7UYze4dofCb7GPDz70n5DVNZzP94_PvoFbpbFsLBjUIiYg46OrVOhWAfQbYMPA3Cv",
-    category: "Startup Law",
-    author: {
-      name: "Eve Wilkins",
-    },
-    date: "18 Jan 2022",
-  },
-  {
-    title: "What is Wireframing?",
-    excerpt:
-      "Introduction to Wireframing and its Principles. Learn from the best in the industry.",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDHNuEzfaRVhfeyDi3f-ijXi202JXWzQ-S1K6IObukPIBBNfhANVWNi8-g6gWlls3PvlCiWSRFdngwPm27aDflDInsqjC-cmnsETPoLx0DEep8su5XycNPNCqBMVJOp61EdXEGbBTW-tAuSVy5vrk51eglPLupa9gB9GgT4vp5Hw8BMDUHUvG0OtC_Ho2KlOF3NLkGWNP4jbV2MlbuvgtgwMWl5VsemNS4HCWUQiymDaWd-jswZSZcx",
-    category: "FDI & ESG",
-    author: {
-      name: "Lana Steiner",
-    },
-    date: "18 Jan 2022",
-  },
-  {
-    title: "How collaboration makes us better designers",
-    excerpt:
-      "Collaboration can make our teams stronger, and our individual designs better.",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuC-tZ7_ygVYU98la5s-Pl-Q4Urqpir8eOovx6KDyMj67Umne4apbRd5e73af6tukSgP_xp5b32ftdL4FRHfRcCDaIb4eBmyCMPpCjOIl1IxzQ4bvwnbE-qFGggxMUJNyaLM2tTQaMeivkB0K7F3AIluHnvqEPVXYTg1k--XkE9qsP0_0qvmAx-QVYNd7NlvHl8nE2ydk3z8FTmu7_wvelh_VJfecVgLF5KKipIOLRb8MPaLKENwz_BQ",
-    category: "Corporate Governance",
-    author: {
-      name: "Jonathan Wills",
-    },
-    date: "19 Jan 2022",
-  },
-];

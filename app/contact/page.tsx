@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronDown, Menu, Zap, Mail, MapPin, Phone, Plus, Globe, Facebook, Twitter, Linkedin, Instagram, Youtube, Github, MessageCircle } from "lucide-react";
 import Footer from "@/components/Footer";
 import { fetchAPI } from '@/lib/api';
+import { getSiteSettings, whatsappUrl, SITE_NAME } from '@/lib/site';
 import ContactForm from "@/components/ContactForm";
 
 const getSocialIcon = (platform: string) => {
@@ -18,29 +19,24 @@ const getSocialIcon = (platform: string) => {
 };
 
 export const metadata = {
-  title: "Contact Us - Untitled UI",
-  description: "Get in touch with the Untitled UI team.",
+  title: "Contact",
+  description: `Get in touch with ${SITE_NAME}.`,
+  alternates: { canonical: '/contact' },
 };
 
 export default async function ContactPage() {
-  let contactData: any = null;
   let faqData: any = null;
-  
+
   try {
-    // Revalidate every request to immediately reflect admin changes
-    const [resContact, resFaq] = await Promise.all([
-      fetchAPI('/pages/contact', { cache: 'no-store' }),
-      fetchAPI('/pages/faq', { cache: 'no-store' })
-    ]);
-    contactData = resContact.data?.page?.content || {};
+    const resFaq = await fetchAPI('/pages/faq', { cache: 'no-store' });
     faqData = resFaq.data?.page?.content || {};
   } catch (err) {
     console.error("Failed to fetch page data", err);
   }
 
-  const email = contactData?.email || "hello@modernminimal.com";
-  const phone = contactData?.phone || "+1 (555) 000-0000";
-  const socialLinks = contactData?.socialLinks || [];
+  // Empty or placeholder details are hidden rather than shown (brief P1.2).
+  const { email, phone, whatsapp, socialLinks } = await getSiteSettings();
+  const whatsappLink = whatsapp ? whatsappUrl(whatsapp) : '';
   const faqs = (faqData?.faqs || []).slice(0, 4);
 
   return (
@@ -70,24 +66,38 @@ export default async function ContactPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 h-full">
                 {/* Email Card */}
+                {email && (
                 <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col">
                   <div className="w-10 h-10 bg-[#f4ebff] text-[#7f56d9] rounded-full flex items-center justify-center mb-6">
                     <Mail className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-semibold text-[#101828] mb-2">Email us</h3>
-                  <p className="text-[#475467] text-sm mb-4 flex-1">Our friendly team is here to help.</p>
+                  <p className="text-[#475467] text-sm mb-4 flex-1">We read every message.</p>
                   <a href={`mailto:${email}`} className="text-[#7f56d9] font-medium text-sm hover:underline">{email}</a>
                 </div>
+                )}
 
                 {/* Phone Card */}
+                {phone && (
                 <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col">
                   <div className="w-10 h-10 bg-[#f4ebff] text-[#7f56d9] rounded-full flex items-center justify-center mb-6">
                     <Phone className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-semibold text-[#101828] mb-2">Phone</h3>
-                  <p className="text-[#475467] text-sm mb-4 flex-1">Mon-Fri from 8am to 5pm.</p>
-                  <a href={`tel:${phone}`} className="text-[#7f56d9] font-medium text-sm hover:underline">{phone}</a>
+                  <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="text-[#7f56d9] font-medium text-sm hover:underline">{phone}</a>
                 </div>
+                )}
+
+                {whatsappLink && (
+                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col">
+                    <div className="w-10 h-10 bg-[#f4ebff] text-[#7f56d9] rounded-full flex items-center justify-center mb-6">
+                      <MessageCircle className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-[#101828] mb-2">WhatsApp</h3>
+                    <p className="text-[#475467] text-sm mb-4 flex-1">Send us a message.</p>
+                    <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="text-[#7f56d9] font-medium text-sm hover:underline">{whatsapp}</a>
+                  </div>
+                )}
 
                 {/* Social Links Card (if any) */}
                 {socialLinks.length > 0 && (

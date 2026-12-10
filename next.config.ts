@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   },
   // Allow access to remote image placeholder.
   images: {
+    // Modern formats at responsive sizes (brief P1.15).
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
         protocol: 'https',
@@ -38,6 +40,14 @@ const nextConfig: NextConfig = {
     ],
   },
   output: 'standalone',
+  // Leftover template pages were removed; send any old links or search results home.
+  async redirects() {
+    return [
+      { source: '/services', destination: '/', permanent: true },
+      { source: '/media', destination: '/', permanent: true },
+      { source: '/privacy-policy', destination: '/privacy', permanent: true },
+    ];
+  },
   transpilePackages: ['motion'],
   webpack: (config, {dev}) => {
     // HMR is disabled in AI Studio via DISABLE_HMR env var.

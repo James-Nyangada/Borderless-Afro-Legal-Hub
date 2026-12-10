@@ -1,197 +1,84 @@
-import Image from "next/image";
-import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
 import Footer from "@/components/Footer";
-import { ChevronDown, Menu, Zap, ChevronRight } from "lucide-react";
-import { notFound } from "next/navigation";
-import BlogCard from "@/components/BlogCard";
-import HeroCarousel from "@/components/HeroCarousel";
-import CommentSection from "@/components/CommentSection";
-import ShareButtons from "@/components/ShareButtons";
+import ArticleView from "@/components/ArticleView";
+import {
+  getGlossary,
+  getNavigation,
+  getPostOrRedirect,
+  getRelatedPosts,
+  authorName,
+  coverAlt,
+  primaryCategory,
+  publishedAt,
+} from "@/lib/posts";
+import { SITE_NAME } from "@/lib/site";
 
-async function getPost(slug: string) {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'}/posts/${slug}`, { next: { revalidate: 60 } });
-    if (!res.ok) {
-      if (res.status === 404) return null;
-      throw new Error('Failed to fetch post');
-    }
-    const data = await res.json();
-    return data.data.post;
-  } catch (error) {
-    console.error('Error fetching post:', error);
-    return null;
-  }
-}
+type Params = { params: Promise<{ slug: string }> };
 
-async function getRecentPosts() {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'}/posts?limit=3&status=published`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.data.posts.slice(0, 3);
-  } catch (error) {
-    console.error('Error fetching recent posts:', error);
-    return [];
-  }
-}
+export const revalidate = 60;
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getPost(slug);
+  const { post } = await getPostOrRedirect(slug);
 
   if (!post) {
-    return {
-      title: "Post Not Found",
-    };
+    return { title: "Article not found", robots: { index: false } };
   }
 
+  const title = post.seoTitle?.trim() || post.title;
+  const description = post.seoDescription?.trim() || post.excerpt || post.subtitle || `Read ${post.title} on ${SITE_NAME}.`;
+  const url = `/blog/${post.slug}`;
+  // Generated 1200x630 card unless a custom social image was uploaded (brief P2.17).
+  const shareImage = post.ogImage || `/og/${post.slug}`;
+
   return {
-    title: `${post.title} - Untitled UI`,
-    description: post.seoDescription || post.excerpt || `Read about ${post.title}`,
+    // Format from the brief (P1.1): "{Post title} | Borderless Afro Legal Hub"
+    title: { absolute: `${title} | ${SITE_NAME}` },
+    description,
+    alternates: { canonical: url },
+    authors: [{ name: authorName(post) }],
+    openGraph: {
+      type: "article",
+      url,
+      siteName: SITE_NAME,
+      title,
+      description,
+      publishedTime: publishedAt(post) || undefined,
+      modifiedTime: post.updatedAt,
+      authors: [authorName(post)],
+      section: primaryCategory(post)?.name,
+      tags: post.tags,
+      images: [{ url: shareImage, width: 1200, height: 630, alt: post.ogImage ? coverAlt(post) : post.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [shareImage],
+    },
   };
 }
 
-export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function BlogPostPage({ params }: Params) {
   const { slug } = await params;
-  const post = await getPost(slug);
+  const { post, redirect } = await getPostOrRedirect(slug);
 
-  if (!post) {
-    notFound();
-  }
+  // The title (and so the URL) changed after publishing: send old links to the new address.
+  if (!post && redirect) permanentRedirect(`/blog/${redirect}`);
+  if (!post) notFound();
 
-  const recentPosts = await getRecentPosts();
-
-  const authorName = typeof post.author === 'object' && post.author?.name 
-    ? post.author.name 
-    : typeof post.author === 'string' 
-      ? post.author 
-      : 'Unknown Author';
-
-  const dateString = post.publishDate || post.createdAt 
-    ? new Date(post.publishDate || post.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-    : 'Unknown Date';
-
-  const categoryName = post.categories && post.categories.length > 0 
-    ? (post.categories[0].name || 'Blog')
-    : 'Blog';
+  const [related, navigation, glossary] = await Promise.all([
+    getRelatedPosts(post.slug, 3),
+    getNavigation(post.slug),
+    getGlossary(),
+  ]);
 
   return (
     <div className="min-h-screen bg-white text-navy font-sans selection:bg-cream selection:text-navy">
-      {/* Navigation */}
-      
-
       <main>
-        {/* Article Container */}
-        <article className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          {/* Breadcrumbs */}
-          <div className="flex items-center gap-2 text-sm text-navy/80 font-medium mb-10">
-            <Link href="/" className="hover:text-navy transition-colors">Home</Link>
-            <ChevronRight className="h-4 w-4" />
-            <Link href="/blogs" className="hover:text-navy transition-colors">Blog</Link>
-            <ChevronRight className="h-4 w-4" />
-            <span className="text-navy">{categoryName}</span>
-          </div>
-
-          {/* Article Header */}
-          <header className="mb-12">
-            <span className="inline-block px-3 py-1 bg-cream text-navy font-semibold text-sm rounded-full mb-6 border border-navy/5">
-              {categoryName}
-            </span>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-navy tracking-tight mb-6 leading-tight">
-              {post.title}
-            </h1>
-            <p className="text-xl text-navy/70 mb-8 leading-relaxed">
-              {post.excerpt}
-            </p>
-            
-            {/* Author Meta */}
-            <div className="flex items-center gap-4">
-              {/* Profile picture commented out */}
-              {/*
-              <div className="relative h-12 w-12 rounded-full overflow-hidden bg-cream">
-                <Image 
-                  src="/placeholder-avatar.png" 
-                  alt={authorName}
-                  fill 
-                  className="object-cover"
-                />
-              </div>
-              */}
-              <div>
-                <div className="font-semibold text-navy">{authorName}</div>
-                <div className="text-sm text-navy/90">{dateString}</div>
-              </div>
-            </div>
-          </header>
-
-          {/* Hero Image */}
-          {post.featuredImages && post.featuredImages.length > 0 && (
-            <HeroCarousel images={post.featuredImages} title={post.title} />
-          )}
-
-          {/* Article Body */}
-          <style dangerouslySetInnerHTML={{__html: `
-            .blog-content p { display: inline; }
-            .blog-content p:not(:empty)::after { content: " "; }
-            .blog-content p:empty { display: block; height: 1.5rem; }
-          `}} />
-          <div 
-            className="blog-content prose prose-lg prose-navy mx-auto text-navy/80 break-words prose-p:m-0 prose-headings:m-0"
-            dangerouslySetInnerHTML={{ 
-              __html: post.content ? post.content
-                .replace(/&lt;/g, '<')
-                .replace(/&gt;/g, '>')
-                .replace(/&amp;/g, '&')
-                .replace(/&quot;/g, '"')
-                .replace(/&#x27;/g, "'")
-                .replace(/&#39;/g, "'")
-                .replace(/&#x2F;/g, '/')
-                .replace(/&nbsp;/g, ' ') : '' 
-            }}
-          />
-
-          {/* Author Footer */}
-          <div className="border-t border-navy/10 pt-10 mt-16 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              {/*
-              <div className="relative h-16 w-16 rounded-full overflow-hidden bg-cream shrink-0">
-                <Image 
-                  src="/placeholder-avatar.png"
-                  alt={authorName}
-                  fill 
-                  className="object-cover"
-                />
-              </div>
-              */}
-              <div>
-                <h3 className="text-lg font-bold text-navy mb-1">Written by {authorName}</h3>
-              </div>
-            </div>
-            
-            <ShareButtons title={post.title} text={post.excerpt} />
-          </div>
-          
-          <CommentSection postId={post._id} />
-        </article>
-
-        {/* Related Posts */}
-        {recentPosts.length > 0 && (
-          <section className="border-t border-navy/10 bg-white">
-            <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-              <h2 className="text-3xl font-bold text-navy mb-10">From the blog</h2>
-              
-              <div className="grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-3">
-                {recentPosts.map((recentPost: any, idx: number) => (
-                  <div key={idx} className="h-full">
-                    <BlogCard post={recentPost} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+        <ArticleView post={post} related={related} navigation={navigation} glossary={glossary} />
       </main>
-
       <Footer />
     </div>
   );

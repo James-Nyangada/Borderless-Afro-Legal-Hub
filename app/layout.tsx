@@ -1,15 +1,36 @@
-import type {Metadata} from 'next';
+import type { Metadata } from 'next';
 import './globals.css'; // Global styles
 import { PostHogProvider } from './posthog-provider';
 import { Toaster } from 'react-hot-toast';
 import Navbar from '@/components/Navbar';
+import ReaderMemory from '@/components/ReaderMemory';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, LOGO_PATH } from '@/lib/site';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // Page titles read "{Page} | Borderless Afro Legal Hub" (brief P1.1).
   title: {
-    template: '%s | Demystifying Cross-Border Capital, Entity Formation & Relocation Across Africa',
-    default: 'Borderless Legal Hub | Demystifying Cross-Border Capital, Entity Formation & Relocation Across Africa',
+    template: `%s | ${SITE_NAME}`,
+    default: `${SITE_NAME} | ${SITE_TAGLINE}`,
   },
-  description: 'Borderless Legal Hub is an independent thought-leadership platform delivering market intelligence and regulatory insights on cross-border capital flows, entity frameworks, and investment landscapes across Africa. Designed for institutional investors, global entrepreneurs, and the diaspora, the Hub unifies and demystifies Africa’s fragmented legal environment, making complex multi-jurisdictional information transparent, clear, and easily accessible.',
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'en_GB',
+    url: '/',
+    title: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: [{ url: LOGO_PATH, alt: SITE_NAME }],
+  },
+  alternates: {
+    types: { 'application/rss+xml': [{ url: '/rss.xml', title: SITE_NAME }] },
+  },
+  twitter: {
+    card: 'summary',
+    title: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
@@ -19,6 +40,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
         <PostHogProvider>
           <Navbar />
           {children}
+          <ReaderMemory />
           <Toaster position="bottom-right" />
         </PostHogProvider>
       </body>
